@@ -1,0 +1,57 @@
+services:
+  client-doc-search:
+    image: client-doc-search:${IMAGE_TAG:-dev}
+    build:
+      context: .
+      args:
+        TAG: ${IMAGE_TAG:-dev}
+    container_name: client-doc-search
+    ports:
+      - "8000:8000"
+    environment:
+      - CLIENT_DOC_SEARCH_DATABASE_URL=postgresql://postgres:postgres@postgres:5432/client_doc_search
+      - CLIENT_DOC_SEARCH_SEED_DATA=${SEED_DATA:-true}
+      - CLIENT_DOC_SEARCH_DEBUG=${DEBUG:-false}
+      # Document summaries (optional; GET /documents/{id}/summary returns 503
+      # without them). Any OpenAI-compatible endpoint, e.g. LLM_BASE_URL=
+      # https://api.openai.com/v1 LLM_MODEL=gpt-4o-mini LLM_API_KEY=... just run
+      - CLIENT_DOC_SEARCH_LLM_BASE_URL=${LLM_BASE_URL:-}
+      - CLIENT_DOC_SEARCH_LLM_MODEL=${LLM_MODEL:-}
+      - CLIENT_DOC_SEARCH_LLM_API_KEY=${LLM_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # The slim image has no curl; use the bundled Python instead.
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: client-doc-search-postgres
+    ports:
+      # 5433 on the host to avoid clashing with a locally installed Postgres.
+      - "5433:5432"
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=client_doc_search
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "client_doc_search"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+volumes:
+  postgres-data:
