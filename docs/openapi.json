@@ -1,0 +1,929 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "client-doc-search",
+    "description": "Search API across clients and their documents.",
+    "version": "dev"
+  },
+  "paths": {
+    "/clients": {
+      "get": {
+        "tags": [
+          "clients"
+        ],
+        "summary": "List clients",
+        "operationId": "list_clients_clients_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClientOutput"
+                  },
+                  "type": "array",
+                  "title": "Response List Clients Clients Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "clients"
+        ],
+        "summary": "Create a client",
+        "description": "Creates a client. Emails are unique (case-insensitively): a duplicate\nreturns `409 Conflict`.",
+        "operationId": "create_client_clients_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClientInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOutput"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{id}": {
+      "get": {
+        "tags": [
+          "clients"
+        ],
+        "summary": "Get a client",
+        "operationId": "get_client_clients__id__get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clients/{id}/documents": {
+      "post": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Create a document for a client",
+        "description": "Attaches a document to the client `id`; `404` if the client does not\nexist.",
+        "operationId": "create_document_clients__id__documents_post",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDocumentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "List a client's documents",
+        "operationId": "list_client_documents_clients__id__documents_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DocumentOutput"
+                  },
+                  "title": "Response List Client Documents Clients  Id  Documents Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Get a document",
+        "operationId": "get_document_documents__id__get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/documents/{id}/summary": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Summarize a document",
+        "description": "A short summary of the document, written by the configured LLM. The first\nrequest generates it (this can take a few seconds, longer for very long\ndocuments); later requests return the stored summary.\n\n- `503` if no LLM endpoint is configured, or the LLM is rate-limited\n  (with `Retry-After` when the LLM provides one).\n- `502` if the LLM endpoint fails, `504` if it times out.",
+        "operationId": "summarize_document_documents__id__summary_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentSummaryOutput"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOutput"
+                }
+              }
+            },
+            "description": "Gateway Timeout"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/search": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Search clients and documents",
+        "description": "Searches clients (name, email, description) and documents\n(title, content), returning the best matches across both, most relevant\nfirst. Each result has a `type` discriminator (`client` or `document`).\n\n- Clients match on exact words, prefixes, substrings and close spellings,\n  ignoring case and separators: `NevisWealth` finds\n  `john.doe@neviswealth.com`.\n- Documents are found by hybrid search: meaning (embeddings of the query\n  and of document passages), the query's own words, and related domain\n  phrases: `address proof` also finds documents mentioning a\n  `utility bill` or `bank statement`.\n\nNo match returns `200` with an empty list.",
+        "operationId": "search_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "pattern": "\\S",
+              "description": "Free-text query, e.g. `NevisWealth` or `address proof`.",
+              "title": "Q"
+            },
+            "description": "Free-text query, e.g. `NevisWealth` or `address proof`."
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SearchType"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Restrict results to these types (repeatable).",
+              "title": "Type"
+            },
+            "description": "Restrict results to these types (repeatable)."
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only search this client's documents.",
+              "title": "Client Id"
+            },
+            "description": "Only search this client's documents."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/ClientSearchResult"
+                      },
+                      {
+                        "$ref": "#/components/schemas/DocumentSearchResult"
+                      }
+                    ],
+                    "discriminator": {
+                      "propertyName": "type",
+                      "mapping": {
+                        "client": "#/components/schemas/ClientSearchResult",
+                        "document": "#/components/schemas/DocumentSearchResult"
+                      }
+                    }
+                  },
+                  "title": "Response Search Search Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ClientOutput": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "example": "0b9f2d5e-8f7e-4c1b-9a43-1f1c7e3c2a10"
+          },
+          "first_name": {
+            "type": "string",
+            "title": "First Name",
+            "example": "John"
+          },
+          "last_name": {
+            "type": "string",
+            "title": "Last Name",
+            "example": "Doe"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email",
+            "example": "john.doe@neviswealth.com"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "social_links": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Social Links"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "email"
+        ],
+        "title": "ClientOutput"
+      },
+      "ClientSearchResult": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "client",
+            "title": "Type",
+            "default": "client"
+          },
+          "score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "description": "Relevance in [0, 1]; results are sorted by it, descending.",
+            "example": 0.92
+          },
+          "matched_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Matched Fields",
+            "description": "Client fields the query matched.",
+            "example": [
+              "email"
+            ]
+          },
+          "client": {
+            "$ref": "#/components/schemas/ClientOutput"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "matched_fields",
+          "client"
+        ],
+        "title": "ClientSearchResult"
+      },
+      "CreateClientInput": {
+        "properties": {
+          "first_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "First Name"
+          },
+          "last_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Last Name"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "social_links": {
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Social Links"
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_name",
+          "last_name",
+          "email"
+        ],
+        "title": "CreateClientInput",
+        "example": {
+          "description": "Private banking client, interested in ESG funds.",
+          "email": "john.doe@neviswealth.com",
+          "first_name": "John",
+          "last_name": "Doe",
+          "social_links": [
+            "https://www.linkedin.com/in/johndoe"
+          ]
+        }
+      },
+      "CreateDocumentInput": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 1000000,
+            "minLength": 1,
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "content"
+        ],
+        "title": "CreateDocumentInput",
+        "example": {
+          "content": "Electricity bill for 12 Lake Street, Geneva. Amount due: CHF 84.20.",
+          "title": "Utility bill - March 2024"
+        }
+      },
+      "DocumentOutput": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "example": "5d1e0c7a-3b8e-4f5c-8d0e-2a6b9c1d4e7f"
+          },
+          "client_id": {
+            "type": "string",
+            "title": "Client Id",
+            "example": "0b9f2d5e-8f7e-4c1b-9a43-1f1c7e3c2a10"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "example": "Utility bill - March 2024"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "client_id",
+          "title",
+          "content",
+          "created_at"
+        ],
+        "title": "DocumentOutput"
+      },
+      "DocumentSearchResult": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "document",
+            "title": "Type",
+            "default": "document"
+          },
+          "score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "description": "Relevance in [0, 1]; results are sorted by it, descending.",
+            "example": 0.92
+          },
+          "score_details": {
+            "$ref": "#/components/schemas/ScoreDetailsOutput",
+            "description": "The signals combined into `score`."
+          },
+          "matched_terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Matched Terms",
+            "description": "Query terms found in the document, plus related phrases (synonyms) that matched.",
+            "example": [
+              "utility bill"
+            ]
+          },
+          "passage": {
+            "type": "string",
+            "title": "Passage",
+            "description": "The part of the document most similar to the query.",
+            "example": "Utility bill for 12 Rue du Lac, Geneva."
+          },
+          "document": {
+            "$ref": "#/components/schemas/DocumentOutput"
+          }
+        },
+        "type": "object",
+        "required": [
+          "score",
+          "score_details",
+          "matched_terms",
+          "passage",
+          "document"
+        ],
+        "title": "DocumentSearchResult"
+      },
+      "DocumentSummaryOutput": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "Summary written by the configured LLM: document type, whom it concerns and key facts, in 2-4 sentences.",
+            "example": "Electricity bill for 12 Lake Street, Geneva, issued to John Doe for March 2024; amount due CHF 84.20."
+          },
+          "model": {
+            "type": "string",
+            "title": "Model",
+            "description": "The LLM that wrote the summary.",
+            "example": "gpt-4o-mini"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At",
+            "description": "When the summary was generated. Summaries are generated on the first request and then reused."
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "summary",
+          "model",
+          "created_at"
+        ],
+        "title": "DocumentSummaryOutput"
+      },
+      "ErrorOutput": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorOutput"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ScoreDetailsOutput": {
+        "properties": {
+          "semantic": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Semantic",
+            "description": "Meaning-based similarity of the best-matching passage (embeddings), rescaled to [0, 1].",
+            "example": 0.0
+          },
+          "keyword": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Keyword",
+            "description": "Full-text match of the query's own words.",
+            "example": 0.0
+          },
+          "synonyms": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Synonyms",
+            "description": "Full-text match of related phrases, e.g. `utility bill` for `address proof`.",
+            "example": 0.67
+          }
+        },
+        "type": "object",
+        "required": [
+          "semantic",
+          "keyword",
+          "synonyms"
+        ],
+        "title": "ScoreDetailsOutput"
+      },
+      "SearchType": {
+        "type": "string",
+        "enum": [
+          "client",
+          "document"
+        ],
+        "title": "SearchType"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "clients",
+      "description": "Create and read clients."
+    },
+    {
+      "name": "documents",
+      "description": "Create, read and summarize documents."
+    },
+    {
+      "name": "search",
+      "description": "Search across clients and documents."
+    }
+  ]
+}
