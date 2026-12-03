@@ -58,7 +58,7 @@ for the API.
   fixture can be overridden with `None` to test "not configured" (`503`).
 - Never return or log full LLM request/response bodies: they contain client
   document content.
-- Behind a TLS-intercepting proxy, set `SSL_CERT_FILE`/`REQUESTS_CA_BUNDLE` for
-  the model download (see README).
 - Before committing: `just fix && just check && just tests`, and
-  `just openapi` if the API changed.
+  `just openapi` if the API changed. CI (`.github/workflows/ci.yml`) runs the
+  same checks on every pull request, fails if `docs/openapi.json` is stale,
+  and builds the Docker image.
