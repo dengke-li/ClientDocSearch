@@ -1,5 +1,7 @@
 ## `client-doc-search`
 
+[![CI](https://github.com/dengke-li/ClientDocSearch/actions/workflows/ci.yml/badge.svg)](https://github.com/dengke-li/ClientDocSearch/actions/workflows/ci.yml)
+
 A FastAPI service to store clients and their documents, and search across
 both:
 
@@ -36,6 +38,235 @@ Full reference, status codes and the ranking model:
 [`docs/API.md`](docs/API.md). Once running, Swagger UI is at
 [`/docs`](http://localhost:8000/docs) and ReDoc at
 [`/redoc`](http://localhost:8000/redoc).
+
+---
+
+### Examples
+
+Real requests and responses against a running service (`just run-dev`, on an
+empty database). The commands use [`jq`](https://jqlang.org) to keep the
+created IDs for the next steps.
+
+#### Create clients
+
+```bash
+JOHN=$(curl -s -X POST localhost:8000/clients \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "first_name": "John",
+    "last_name": "Doe",
+    "email": "john.doe@neviswealth.com",
+    "description": "Entrepreneur relocating to Geneva.",
+    "social_links": ["https://www.linkedin.com/in/johndoe"]
+  }' | jq -r .id)
+
+MARIA=$(curl -s -X POST localhost:8000/clients \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "first_name": "Maria",
+    "last_name": "Garcia",
+    "email": "maria.garcia@alpinecapital.ch",
+    "description": "Retired surgeon with a conservative risk profile."
+  }' | jq -r .id)
+```
+
+`201 Created`, with a `Location: /clients/{id}` header and the client:
+
+```json
+{
+  "id": "0d117011-c78d-40e0-83ed-2a7732f8194e",
+  "first_name": "John",
+  "last_name": "Doe",
+  "email": "john.doe@neviswealth.com",
+  "description": "Entrepreneur relocating to Geneva.",
+  "social_links": ["https://www.linkedin.com/in/johndoe"]
+}
+```
+
+Emails are unique, ignoring case: creating another client with
+`John.Doe@NevisWealth.com` returns `409 Conflict`:
+
+```json
+{ "detail": "A client with email John.Doe@neviswealth.com already exists." }
+```
+
+#### Create documents
+
+```bash
+curl -s -X POST localhost:8000/clients/$JOHN/documents \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "title": "Utility bill - March 2024",
+    "content": "Electricity bill from SIG for 12 Rue du Lac, 1207 Geneva. Customer: John Doe. Billing period: March 2024. Amount due: CHF 84.20."
+  }'
+
+curl -s -X POST localhost:8000/clients/$MARIA/documents \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "title": "Risk questionnaire",
+    "content": "Investment profile of Maria Garcia. Investment horizon: 5 years. She prefers capital preservation and accepts only limited exposure to equity markets."
+  }'
+
+curl -s -X POST localhost:8000/clients/$MARIA/documents \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "title": "Passport",
+    "content": "Spanish passport of Maria Garcia, number PAB123456, valid until 2031."
+  }'
+```
+
+`201 Created`, with a `Location: /documents/{id}` header and the document:
+
+```json
+{
+  "id": "630eee2d-1973-46f0-8d49-4e2e8438e9ff",
+  "client_id": "0d117011-c78d-40e0-83ed-2a7732f8194e",
+  "title": "Utility bill - March 2024",
+  "content": "Electricity bill from SIG for 12 Rue du Lac, 1207 Geneva. Customer: John Doe. Billing period: March 2024. Amount due: CHF 84.20.",
+  "created_at": "2026-12-03T18:14:22.719607Z"
+}
+```
+
+An unknown client returns `404 Not Found`:
+`{ "detail": "Client does-not-exist not found." }`.
+
+#### Search
+
+**A client by email domain:** `NevisWealth` matches the `neviswealth` in
+`john.doe@neviswealth.com`, ignoring case and the missing separator.
+
+```bash
+curl -s 'localhost:8000/search?q=NevisWealth'
+```
+
+```json
+[
+  {
+    "type": "client",
+    "score": 1.0,
+    "matched_fields": ["email"],
+    "client": {
+      "id": "0d117011-c78d-40e0-83ed-2a7732f8194e",
+      "first_name": "John",
+      "last_name": "Doe",
+      "email": "john.doe@neviswealth.com",
+      "description": "Entrepreneur relocating to Geneva.",
+      "social_links": ["https://www.linkedin.com/in/johndoe"]
+    }
+  }
+]
+```
+
+A misspelling still matches, with a lower score: `q=Jon` returns John Doe
+with `"score": 0.6` and `"matched_fields": ["name", "email"]`.
+
+**A document by a related term:** `address proof` finds the utility bill,
+although the bill contains neither word. The domain synonym list knows that
+a utility bill is accepted as proof of address (`score_details.synonyms`).
+
+```bash
+curl -s 'localhost:8000/search?q=address%20proof'
+```
+
+```json
+[
+  {
+    "type": "document",
+    "score": 0.6125,
+    "score_details": { "semantic": 0.0, "keyword": 0.0, "synonyms": 0.875 },
+    "matched_terms": ["utility bill", "electricity bill"],
+    "passage": "Electricity bill from SIG for 12 Rue du Lac, 1207 Geneva. Customer: John Doe. Billing period: March 2024. Amount due: CHF 84.20.",
+    "document": {
+      "id": "630eee2d-1973-46f0-8d49-4e2e8438e9ff",
+      "client_id": "0d117011-c78d-40e0-83ed-2a7732f8194e",
+      "title": "Utility bill - March 2024",
+      "content": "Electricity bill from SIG for 12 Rue du Lac, 1207 Geneva. Customer: John Doe. Billing period: March 2024. Amount due: CHF 84.20.",
+      "created_at": "2026-12-03T18:14:22.719607Z"
+    }
+  }
+]
+```
+
+**A document by meaning:** `cautious investor` shares no word with the risk
+questionnaire; the embedding model finds it because "prefers capital
+preservation and accepts only limited exposure" means the same thing
+(`score_details.semantic`).
+
+```bash
+curl -s 'localhost:8000/search?q=cautious%20investor'
+```
+
+```json
+[
+  {
+    "type": "document",
+    "score": 0.4184,
+    "score_details": { "semantic": 0.4184, "keyword": 0.0, "synonyms": 0.0 },
+    "matched_terms": [],
+    "passage": "Investment profile of Maria Garcia. Investment horizon: 5 years. She prefers capital preservation and accepts only limited exposure to equity markets.",
+    "document": {
+      "id": "75d2f82d-026a-46a5-98af-7ce2eeb42004",
+      "client_id": "eafeb3bb-bb27-48b8-a20f-eeb06ddcf9a5",
+      "title": "Risk questionnaire",
+      "content": "Investment profile of Maria Garcia. Investment horizon: 5 years. She prefers capital preservation and accepts only limited exposure to equity markets.",
+      "created_at": "2026-12-03T18:14:04.308596Z"
+    }
+  }
+]
+```
+
+**A document by exact keyword**, such as an identifier:
+
+```bash
+curl -s 'localhost:8000/search?q=PAB123456'
+```
+
+```json
+[
+  {
+    "type": "document",
+    "score": 0.6667,
+    "score_details": { "semantic": 0.0, "keyword": 0.6667, "synonyms": 0.0 },
+    "matched_terms": ["pab123456"],
+    "passage": "Spanish passport of Maria Garcia, number PAB123456, valid until 2031.",
+    "document": {
+      "id": "df5a6a7e-69c1-44d0-a447-dae0e6fa4913",
+      "client_id": "eafeb3bb-bb27-48b8-a20f-eeb06ddcf9a5",
+      "title": "Passport",
+      "content": "Spanish passport of Maria Garcia, number PAB123456, valid until 2031.",
+      "created_at": "2026-12-03T18:14:04.333294Z"
+    }
+  }
+]
+```
+
+**Filters:** `type` restricts the result kinds (repeatable), `client_id`
+searches one client's documents, and `limit` caps the results (default 20).
+
+```bash
+curl -s "localhost:8000/search?q=passport&type=document&client_id=$MARIA"  # the passport
+curl -s "localhost:8000/search?q=passport&type=document&client_id=$JOHN"   # []
+```
+
+**No match** returns `200` with an empty list (`q=weather forecast` → `[]`);
+a blank query returns `422`.
+
+#### Summarize a document
+
+```bash
+curl -s localhost:8000/documents/630eee2d-1973-46f0-8d49-4e2e8438e9ff/summary
+```
+
+With an LLM endpoint configured (see [Development](#development)), returns
+`200` with the summary; the response shape is in
+[`docs/API.md`](docs/API.md#get-documentsidsummary). Without one,
+`503 Service Unavailable`:
+
+```json
+{
+  "detail": "Document summaries are not available: no LLM endpoint is configured (set CLIENT_DOC_SEARCH_LLM_BASE_URL and CLIENT_DOC_SEARCH_LLM_MODEL)."
+}
+```
 
 ---
 
@@ -76,16 +307,7 @@ CLIENT_DOC_SEARCH_LLM_MODEL=llama3.1 just run-dev
 ```
 
 The embedding model (~70 MB) is downloaded from Hugging Face on first use and
-cached; the Docker image bakes it in at build time. **Behind a TLS-intercepting
-proxy** (e.g. Cloudflare Gateway), Python may reject the proxy's certificate:
-point `SSL_CERT_FILE` and `REQUESTS_CA_BUNDLE` at a CA bundle that includes it
-for local runs, and pass it to the image build with
-`CA_BUNDLE=/path/to/ca.pem just build`. On macOS a bundle can be exported from
-the keychain:
-
-```bash
-security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain \
-  /Library/Keychains/System.keychain > ~/ca-bundle.pem
+cached; the Docker image bakes it in at build time.
 ```
 
 Configuration is read from environment variables:

@@ -1,0 +1,99 @@
+# Runs the checks AGENTS.md asks for before committing (lint, tests, OpenAPI
+# spec up to date) and builds the Docker image, on every pull request and on
+# pushes to main.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A newer push to the same branch or PR cancels the run in progress.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  POETRY_VERSION: "2.5.2" # Same as the Dockerfile.
+
+jobs:
+  lint:
+    name: Lint and OpenAPI spec
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install poetry==${{ env.POETRY_VERSION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: poetry
+      - uses: extractions/setup-just@v2
+      - run: poetry install --no-interaction
+      - name: Ruff (lint and format)
+        run: just check
+      - name: docs/openapi.json is up to date
+        run: |
+          just openapi
+          git diff --exit-code docs/openapi.json \
+            || (echo "::error::docs/openapi.json is stale: run 'just openapi' and commit it." && exit 1)
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    services:
+      # Same image and host port as docker-compose.yml (`just db`).
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: client_doc_search
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      CLIENT_DOC_SEARCH_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5433/client_doc_search_test
+      # The integration tests use the real embedding model (~70 MB from
+      # Hugging Face); keep it in a known directory so it can be cached.
+      CLIENT_DOC_SEARCH_EMBEDDING_CACHE_DIR: ${{ github.workspace }}/.cache/models
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install poetry==${{ env.POETRY_VERSION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: poetry
+      - uses: extractions/setup-just@v2
+      - run: poetry install --no-interaction
+      - name: Cache the embedding model
+        uses: actions/cache@v4
+        with:
+          path: .cache/models
+          key: embedding-model-bge-small-en-v1.5
+      # `run-tests`, not `tests`: Postgres is the service container above, not
+      # docker compose.
+      - name: pytest
+        run: just run-tests
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      # Builds only (no push), for the runner's platform; the GitHub Actions
+      # cache keeps the dependency and model layers between runs.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          tags: client-doc-search:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
