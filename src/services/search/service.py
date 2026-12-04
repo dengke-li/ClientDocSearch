@@ -303,7 +303,7 @@ class SearchService:
 
         matches = []
         # firstly find candidates using a broad loose match based on Trigram similarity
-        # then score them based on query term matches, with explicit levels: 
+        # then score them based on query term matches, with explicit levels:
         # exact 1.0 > prefix 0.9 > substring 0.8 > typo up to 0.7. It also reports matched_fields.
         for client in self.storage.find_client_candidates(query, CLIENT_CANDIDATES):
             fields = _client_fields(client)
