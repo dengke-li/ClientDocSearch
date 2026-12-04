@@ -43,9 +43,18 @@ Full reference, status codes and the ranking model:
 
 ### Examples
 
-Real requests and responses against a running service (`just run-dev`, on an
-empty database). The commands use [`jq`](https://jqlang.org) to keep the
-created IDs for the next steps.
+Real requests and responses, captured on an empty database with
+`just run-dev false` (the dev server without demo data). The commands use
+[`jq`](https://jqlang.org) to keep the created IDs for the next steps.
+
+With the demo data loaded (`just run-dev`), John and Maria already exist:
+creating them returns `409`, so take their IDs from the list instead, and
+expect the demo documents in search results too (scores will differ):
+
+```bash
+JOHN=$(curl -s localhost:8000/clients | jq -r '.[] | select(.email=="john.doe@neviswealth.com") | .id')
+MARIA=$(curl -s localhost:8000/clients | jq -r '.[] | select(.email=="maria.garcia@alpinecapital.ch") | .id')
+```
 
 #### Create clients
 
@@ -279,7 +288,7 @@ Python 3.12+, and [`docker`](https://www.docker.com) (for Postgres).
 just install   # poetry install
 just db        # start Postgres + pgvector on localhost:5433
 just migrate   # apply database migrations (the app also does this on startup)
-just run-dev   # dev server on :8000 with demo data (starts the db first)
+just run-dev   # dev server on :8000 with demo data (`just run-dev false`: none)
 just tests     # start the db and run pytest (uses a separate test database)
 just check     # ruff lint + format check (just fix to auto-fix)
 just run       # build the image and start the whole stack with docker compose
@@ -308,7 +317,6 @@ CLIENT_DOC_SEARCH_LLM_MODEL=llama3.1 just run-dev
 
 The embedding model (~70 MB) is downloaded from Hugging Face on first use and
 cached; the Docker image bakes it in at build time.
-```
 
 Configuration is read from environment variables:
 
@@ -370,14 +378,6 @@ maps to responses. Services depend on the `StorageService` and `Embedder`
 interfaces, which FastAPI injects (`src/api/dependencies.py`); tests swap in a
 test database and a deterministic fake embedder.
 
-**Why Postgres + pgvector** (rather than a dedicated vector database such as
-Qdrant, or OpenSearch): one database holds clients, documents, vectors and the
-full-text and trigram indexes, so a document and its vectors are written in one
-transaction and hybrid search is a single SQL query. pgvector's HNSW index
-is comfortably fast at this project's scale; a dedicated vector database
-becomes worthwhile for very large vector volumes, and can be introduced behind
-`StorageService`.
-
 **Database access.** Tables are SQLAlchemy models (`storage/tables.py`); plain reads
 and writes go through the ORM, while the two search queries (trigram client
 candidates, hybrid document retrieval) stay as SQL, since they rely on
@@ -394,6 +394,21 @@ generated file. A test fails if the models and the migrations disagree. The
 vector column's size comes from `CLIENT_DOC_SEARCH_EMBEDDING_DIMENSION` when
 the first migration runs.
 
+#### Design decisions and trade-offs
+
+| Decision | Alternative | Why | Cost |
+|---|---|---|---|
+| One `GET /search` for clients and documents, results tagged with `type` | Separate `/clients/search`, `/documents/search` | Matches the given spec (one query, one array); `type` and `client_id` narrow it | Clients must branch on `type` |
+| Hybrid document search: embeddings + full-text + synonym list | Embeddings only | 7 embedding models and 2 rerankers were measured: none ranks a utility bill as "address proof". Embeddings add meaning (`cautious investor`), full-text adds exact identifiers (`PAB123456`) | Three signals to tune; the synonym list needs maintaining |
+| Synonym list in code (`search/synonyms.py`) | Fine-tune an embedding model on wealth-management pairs | Precise, auditable, testable, no training data needed | Only knows the phrases listed |
+| Postgres + pgvector for everything | Qdrant / OpenSearch beside a database | One store: a document and its vectors are written in one transaction, hybrid retrieval is one query | A dedicated engine scales further; it can be added behind `StorageService` |
+| `bge-small-en-v1.5` on ONNX (fastembed) | Larger models, PyTorch | Small (384 dimensions), fast on CPU, 1 GB image; larger models did no better on the key example | English only; score thresholds are calibrated for this model |
+| Client ranking in Python over trigram candidates | All in SQL | Explicit tiers (exact > prefix > substring > typo) and `matched_fields` are easy to test and explain | Two steps; candidates are capped at 200 |
+| Fixed, hand-calibrated scoring (noisy-OR of three signals) | Learned ranking | Transparent, deterministic, no labelled data | Constants to re-tune when the model or data change |
+| Embed synchronously during upload | Background job (`202 Accepted`) | Simple; a document is searchable as soon as `201` returns | Very large uploads take seconds |
+| LLM summaries on request, stored once | Extractive summary; summarize at upload | Readable summaries; uploads don't depend on the LLM; one LLM call per document | Needs an approved LLM endpoint (`503` without one); first request is slow |
+| SQLAlchemy ORM for CRUD, SQL text for the two search queries | All ORM, or all SQL | Short CRUD code and Alembic migrations, while the search SQL stays readable | Two styles of database code |
+
 #### Limitations and next steps
 
 - **Embedding happens inside `POST /clients/{id}/documents`.** Fine for typical
@@ -404,6 +419,11 @@ the first migration runs.
   to start if the model's dimension doesn't match the stored vectors; a
   re-index command would be the next step. The semantic score calibration in
   `search/service.py` is specific to bge-small.
+- **`matched_terms` can miss a keyword match.** It is computed in Python with
+  a light plural-only stemmer, while Postgres full-text uses the full English
+  stemmer: a document containing "addressed" gets a `keyword` score for the
+  query `address`, but `address` is not listed. Computing it in SQL
+  (`ts_headline`) would make them agree.
 - **English only.** For French/German documents switch to a multilingual
   model (e.g. `intfloat/multilingual-e5-small`), the full-text configuration
   and the thesaurus.
