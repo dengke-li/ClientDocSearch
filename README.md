@@ -405,7 +405,7 @@ the first migration runs.
 | `bge-small-en-v1.5` on ONNX (fastembed) | Larger models, PyTorch | Small (384 dimensions), fast on CPU, 1 GB image; larger models did no better on the key example | English only; score thresholds are calibrated for this model |
 | Client ranking in Python over trigram candidates | All in SQL | Explicit tiers (exact > prefix > substring > typo) and `matched_fields` are easy to test and explain | Two steps; candidates are capped at 200 |
 | Fixed, hand-calibrated scoring (noisy-OR of three signals) | Learned ranking | Transparent, deterministic, no labelled data | Constants to re-tune when the model or data change |
-| Embed synchronously during upload | Background job (`202 Accepted`) | Simple; a document is searchable as soon as `201` returns | Very large uploads take seconds |
+| Embed synchronously during upload | Background job process pending request (`202 Accepted`) | Simple; a document is searchable as soon as `201` returns | Very large uploads can occupy most cpu cores and make searches slower |
 | LLM summaries on request, stored once | Extractive summary; summarize at upload | Readable summaries; uploads don't depend on the LLM; one LLM call per document | Needs an approved LLM endpoint (`503` without one); first request is slow |
 | SQLAlchemy ORM for CRUD, SQL text for the two search queries | All ORM, or all SQL | Short CRUD code and Alembic migrations, while the search SQL stays readable | Two styles of database code |
 
