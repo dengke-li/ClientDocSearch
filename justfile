@@ -44,7 +44,9 @@ migration MESSAGE: migrate
 
 [doc("Runs the development server against `just db`, with demo data (`just run-dev false` for none).")]
 run-dev SEED="true": db
-    CLIENT_DOC_SEARCH_SEED_DATA={{SEED}} poetry run fastapi dev src/api/app.py
+    # PYTHONPATH: `src` has no __init__.py, so fastapi would only put src/api
+    # on the import path and `import src...` would fail (same as the Dockerfile).
+    PYTHONPATH=. CLIENT_DOC_SEARCH_SEED_DATA={{SEED}} poetry run fastapi dev src/api/app.py
 
 [doc("Runs the whole stack with docker compose (builds the image if needed).")]
 run *OPTIONS: build
