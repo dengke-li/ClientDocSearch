@@ -338,6 +338,9 @@ Configuration is read from environment variables:
 
 ### Architecture
 
+Diagrams of the components, a search request, and the document write and
+summary paths: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
 ```
 src/
   api/            HTTP layer: routes + request/response models per resource,
