@@ -42,9 +42,9 @@ migrate: db
 migration MESSAGE: migrate
     poetry run alembic revision --autogenerate -m "{{MESSAGE}}"
 
-[doc("Runs the development server with demo data, against `just db`.")]
-run-dev: db
-    CLIENT_DOC_SEARCH_SEED_DATA=true poetry run fastapi dev src/api/app.py
+[doc("Runs the development server against `just db`, with demo data (`just run-dev false` for none).")]
+run-dev SEED="true": db
+    CLIENT_DOC_SEARCH_SEED_DATA={{SEED}} poetry run fastapi dev src/api/app.py
 
 [doc("Runs the whole stack with docker compose (builds the image if needed).")]
 run *OPTIONS: build

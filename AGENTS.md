@@ -34,7 +34,7 @@ for the API.
 | `just db` | Start Postgres (pgvector) on port 5433 |
 | `just migrate` | Apply migrations (the app also migrates on startup) |
 | `just migration "msg"` | Autogenerate a migration from `src/services/storage/tables.py` |
-| `just run-dev` | Dev server with demo data on port 8000 |
+| `just run-dev` | Dev server with demo data on port 8000 (`just run-dev false`: none) |
 | `just tests` | Start Postgres and run the tests (`just tests -k search` to filter) |
 | `just openapi` | Regenerate `docs/openapi.json` |
 | `just run` / `just teardown` | Start / stop via Docker Compose |
